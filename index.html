@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XOR Encryptor – شرح الكود والمشروع</title>
+<meta name="claude:search" content="موقع تعليمي بالعربي لشرح كود مشروع XOR Encryptor بلغة Assembly (MASM و Irvine32) سطر بسطر، مع محاكي تتبع تنفيذ للـ Registers والـ buffer، واختبار أسئلة على الكود بثلاث مستويات: سهل وصعب وخارق.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b2030;--mut:#5d6580;--ac:#2f5bea;--ac2:#e8eeff;--bd:#dde1ee;--ok:#12805c;--okbg:#e2f6ee;--bad:#c62f3d;--badbg:#fde8ea;--hl:#ffe9a8;--hltx:#1b2030;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1220;--card:#171d31;--tx:#e8ecf8;--mut:#9aa4c4;--ac:#7c9bff;--ac2:#212a4a;--bd:#2a3354;--ok:#4cd6a0;--okbg:#10372c;--bad:#ff7482;--badbg:#401d24;--hl:#5a4a12;--hltx:#fff}}
+:root[data-theme="dark"]{--bg:#0e1220;--card:#171d31;--tx:#e8ecf8;--mut:#9aa4c4;--ac:#7c9bff;--ac2:#212a4a;--bd:#2a3354;--ok:#4cd6a0;--okbg:#10372c;--bad:#ff7482;--badbg:#401d24;--hl:#5a4a12;--hltx:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo',system-ui,sans-serif;line-height:1.9;font-size:16px}
+header{padding:18px 16px 4px;text-align:center}h1{margin:0;font-size:1.45rem}header p{margin:0;color:var(--mut)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--bd)}
+button{font:inherit;cursor:pointer}
+nav button{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:6px 14px;border-radius:20px}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+main{max-width:900px;margin:0 auto;padding:14px}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 18px;margin:0 0 14px}
+h2{font-size:1.15rem;margin:0 0 6px;color:var(--ac)}h3{margin:10px 0 2px;font-size:1rem}
+.en{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;background:var(--ac2);padding:0 6px;border-radius:5px;font-size:.9em}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--bd);padding:5px 9px;text-align:center}th{background:var(--ac2)}
+.tip{background:var(--ac2);border-radius:10px;padding:8px 14px;margin:8px 0}
+.ct{width:100%}.ct td{text-align:right;vertical-align:top}.ct td.c{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:.86rem;white-space:pre;background:var(--ac2);min-width:230px}
+.ct tr.sec td{background:var(--ac);color:#fff;font-weight:700;text-align:center}
+input[type=text]{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);direction:ltr;width:100%}
+.btn{background:var(--ac);color:#fff;border:0;padding:8px 16px;border-radius:10px}.btn.alt{background:var(--ac2);color:var(--tx);border:1px solid var(--bd)}.btn:disabled{opacity:.4}
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.sim{grid-template-columns:1fr}}
+.code{direction:ltr;text-align:left;background:#10162b;color:#d8e1ff;border-radius:10px;padding:8px 0;font-family:ui-monospace,Consolas,monospace;font-size:.82rem}
+.code div{padding:1px 14px;white-space:pre}.code .h{color:#8fd0ff;font-weight:700}.code .cur{background:var(--hl);color:var(--hltx);font-weight:700}
+.regs{display:flex;gap:8px;flex-wrap:wrap;direction:ltr}.regs div{flex:1;min-width:70px;background:var(--ac2);border-radius:8px;padding:4px 8px;text-align:center;font-family:ui-monospace,monospace}.regs b{display:block;font-size:.75rem;color:var(--mut)}
+.mem{display:flex;gap:4px;direction:ltr;flex-wrap:wrap;margin:6px 0}.mem div{min-width:42px;text-align:center;border:1px solid var(--bd);border-radius:6px;font-family:ui-monospace,monospace;font-size:.85rem}.mem div small{display:block;color:var(--mut);border-top:1px solid var(--bd)}.mem .p{background:var(--hl);color:var(--hltx)}
+.cons{direction:ltr;text-align:left;white-space:pre-wrap;background:#000;color:#6dff9a;border-radius:8px;padding:8px 12px;min-height:60px;font-family:ui-monospace,monospace}
+.lv{display:flex;gap:8px;flex-wrap:wrap}.lv button{flex:1;min-width:110px;padding:12px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx)}.lv button.on{border-color:var(--ac);background:var(--ac2)}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}.opt.r{background:var(--okbg);border-color:var(--ok)}.opt.w{background:var(--badbg);border-color:var(--bad)}
+.fb{padding:10px 14px;border-radius:10px;margin-top:8px}.fb.r{background:var(--okbg)}.fb.w{background:var(--badbg)}
+.bar{height:8px;background:var(--ac2);border-radius:8px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--ac)}
+details{border:1px solid var(--bd);border-radius:12px;margin:0 0 8px;background:var(--card)}summary{cursor:pointer;padding:9px 14px;font-weight:600}details div{padding:0 16px 10px}
+</style>
+</head>
+<body>
+<header><h1>🔐 XOR Encryptor</h1><p>شرح الكود سطر بسطر، تتبّع التنفيذ، واختبار</p></header>
+<nav id="nav"></nav>
+<main>
+
+<section id="s0" class="on">
+<div class="card"><h2>المشروع في جملة</h2>
+<p>برنامج <span class="en">Assembly</span> بياخد نص من المستخدم، يشفّره بـ <span class="en">XOR</span> مع <span class="en">Key</span> ثابت (5Ah)، يطبعه، وبعدين يعمل نفس العملية تاني فيرجع النص الأصلي ويطبعه. السبب: <span class="en">(A XOR K) XOR K = A</span> فمش محتاجين دالة تانية للفك.</p></div>
+<div class="card"><h2>البرنامج متقسّم 4 أجزاء</h2>
+<table><tr><th>الجزء</th><th>بيعمل إيه</th></tr>
+<tr><td class="en">INCLUDE Irvine32.inc</td><td>بيجيب الدوال الجاهزة للقراءة والطباعة</td></tr>
+<tr><td class="en">.data</td><td>الرسائل الثلاثة + buffer + KEY</td></tr>
+<tr><td class="en">main PROC</td><td>المدير: بيسأل، يقرا، ينادي التشفير، يطبع، ينادي الفك، يطبع</td></tr>
+<tr><td class="en">XorText PROC</td><td>العامل: loop بتعمل XOR لكل حرف في الـ buffer</td></tr></table></div>
+<div class="card"><h2>الـ Registers اللي بنستخدمها</h2>
+<table><tr><th>Register</th><th>دوره في البرنامج</th></tr>
+<tr><td class="en">EAX</td><td>عدد الحروف اللي المستخدم كتبها (ReadString بترجّعه)</td></tr>
+<tr><td class="en">ECX</td><td>أقصى عدد للقراءة (قبل ReadString) ثم عدّاد الـ loop (جوه XorText)</td></tr>
+<tr><td class="en">EDX</td><td>عنوان النص اللي هيتطبع أو عنوان الـ buffer للقراءة</td></tr>
+<tr><td class="en">ESI</td><td>Pointer بيمشي على حروف الـ buffer واحد واحد</td></tr></table>
+<div class="tip">دول 4 Registers بس، وكل واحد له دور واضح. لو حفظتهم فهمت نص الكود.</div></div>
+<div class="card"><h2>الـ Procedures الجاهزة من Irvine32</h2>
+<div class="scroll"><table><tr><th>الاسم</th><th>بتاخد (Input)</th><th>بترجّع / بتعمل</th></tr>
+<tr><td class="en">WriteString</td><td class="en">EDX = عنوان النص</td><td>بتطبع النص لحد أول Null</td></tr>
+<tr><td class="en">ReadString</td><td class="en">EDX = عنوان buffer, ECX = أقصى عدد</td><td class="en">EAX = عدد الحروف، وبتضيف Null</td></tr>
+<tr><td class="en">Crlf</td><td>مفيش</td><td>سطر جديد</td></tr>
+<tr><td class="en">exit</td><td>مفيش</td><td>Macro بينهي البرنامج</td></tr></table></div></div>
+</section>
+
+<section id="s1">
+<div class="card"><h2>الكود سطر بسطر</h2><p>من الأول للآخر بالترتيب. اسحب الجدول لو الشاشة صغيرة.</p></div>
+<div class="card scroll"><table class="ct" id="ct"></table></div>
+<div class="card"><h2>طيب ليه؟ (أسئلة "ليه" الكود)</h2><div id="why"></div></div>
+</section>
+
+<section id="s2">
+<div class="card"><h2>تتبّع التنفيذ سطر بسطر</h2>
+<p>اكتب نص (1 لـ 5 حروف) ودوس "التالي". السطر الأصفر هو اللي بيتنفذ، وشوف الـ Registers والـ buffer والـ Console وهما بيتغيروا.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="text" id="sw" value="hi" maxlength="5" style="max-width:140px">
+<button class="btn alt" id="pv">▶ السابق</button><button class="btn" id="nx">التالي ◀</button><button class="btn alt" id="rs">من الأول</button><span id="cnt"></span></div></div>
+<div class="sim"><div class="code" id="code"></div>
+<div><div class="regs" id="regs"></div><h3>الـ buffer (بالـ Hex)</h3><div class="mem" id="mem"></div><h3>الـ Console</h3><div class="cons" id="cons"></div></div></div>
+<div class="tip" id="note"></div>
+</section>
+
+<section id="s3">
+<div class="card"><h2>🧠 اختبرني في الكود</h2><p>أنا بسألك على سطور الكود والـ Registers والأخطاء. اختار المستوى.</p><div class="lv" id="lv"></div></div>
+<div id="qbox"></div>
+</section>
+
+<section id="s4">
+<div class="card"><h2>عيوب الكود (الدكتور بيحب يسأل فيها)</h2>
+<h3>1) النص الفاضي</h3><p>لو داس Enter بس، <span class="en">EAX=0</span> فـ <span class="en">ECX=0</span>. أول ما تنفّذ <span class="en">loop</span> تنقّصه فيبقى FFFFFFFFh وتلف حوالي 4 مليار مرة. الحل: <span class="en">jecxz done</span> قبل اللوب.</p>
+<h3>2) الحرف Z</h3><p>الـ XOR ممكن يطلّع 00h (Null) وده بيقطع الطباعة. <span class="en">Z = 5Ah</span> لو XOR مع <span class="en">5Ah</span> بيدّي 00h. الحل: اطبع الـ Hex بدل حروف.</p>
+<h3>3) سطر زيادة</h3><p><span class="en">mov ecx, eax</span> في main قبل النداء التاني مالوش لازمة، لأن XorText بتعمله.</p>
+<h3>4) مش آمن</h3><p>Key ثابت وفيه Byte واحد = 256 احتمال. والتحسين: Key يدخله المستخدم، أو Key متعدد البايتات يتكرر.</p></div>
+</section>
+</main>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var tabs=['الصورة','الكود سطر بسطر','تتبّع التنفيذ','اختبرني','العيوب'],nav=$('nav');
+tabs.forEach(function(t,i){var b=document.createElement('button');b.textContent=t;b.onclick=function(){show(i)};nav.appendChild(b)});
+function show(i){document.querySelectorAll('section').forEach(function(s,j){s.classList.toggle('on',i===j)});nav.querySelectorAll('button').forEach(function(b,j){b.classList.toggle('on',i===j)});window.scrollTo(0,0)}show(0);
+function hex(n){return ('0'+n.toString(16).toUpperCase()).slice(-2)}
+function ch(n){return n>=32&&n<127?String.fromCharCode(n):'·'}
+
+// line by line table
+var L=[['S','أولاً: الـ Header و الـ Data'],
+['INCLUDE Irvine32.inc','بيضيف مكتبة Irvine32 (فيها ReadString وWriteString وCrlf وexit). من غيرها الـ Assembler مش هيعرف الأسماء دي.'],
+['.data','بداية قسم المتغيرات المخزّنة في الـ Memory.'],
+['msgAsk BYTE "Enter text: ",0','msgAsk اسم المتغير. BYTE يعني كل حرف 1 byte. النص بين التنصيص. والـ 0 في الآخر هو Null Terminator: علامة نهاية النص عشان WriteString تعرف تقف.'],
+['msgEnc BYTE "Encrypted: ",0','نفس الفكرة: رسالة هتتطبع قبل النص المشفّر.'],
+['msgDec BYTE "Decrypted: ",0','رسالة قبل النص بعد الفك.'],
+['buffer BYTE 101 DUP(0)','DUP = كرّر. يعني 101 byte كلها 0. هنا هنخزن النص: 100 حرف + 1 مكان للـ Null اللي ReadString بتضيفه.'],
+['KEY = 5Ah','Equate: اسم لقيمة ثابتة. مش بيحجز Memory، الـ Assembler بيبدّل KEY بـ 5Ah وقت التجميع. حرف h = Hex.'],
+['S','ثانياً: main (المدير)'],
+['.code','بداية قسم الكود.'],
+['main PROC','بداية Procedure اسمها main. التنفيذ بيبدأ منها لأن في الآخر END main.'],
+['mov edx, OFFSET msgAsk','OFFSET = عنوان المتغير (مش محتواه). WriteString بتستنى عنوان النص في EDX.'],
+['call WriteString','بتطبع: Enter text:'],
+['mov edx, OFFSET buffer','دلوقتي EDX = عنوان buffer، لأن ReadString عايزة تعرف تخزن النص فين.'],
+['mov ecx, 100','ECX = أقصى عدد حروف يتقرا. لازم أقل من حجم buffer بواحد (عشان الـ Null).'],
+['call ReadString','بتستنى المستخدم يكتب ويدوس Enter. بتخزن الحروف في buffer وتضيف Null، وبترجّع EAX = عدد الحروف.'],
+['call XorText','ينادي الدالة: Encrypt. الـ buffer هيتحول لـ Ciphertext مكانه (In-place).'],
+['mov edx, OFFSET msgEnc\ncall WriteString','يطبع: Encrypted:'],
+['mov edx, OFFSET buffer\ncall WriteString','يطبع محتوى buffer، وهو دلوقتي النص المشفّر.'],
+['call Crlf','ينزل سطر جديد.'],
+['mov ecx, eax','سطر زيادة. XorText بتحط ECX بنفسها، فمالوش تأثير.'],
+['call XorText','نفس الدالة تاني: كل حرف يتعمله XOR مع نفس الـ Key فيرجع الأصل. ده Decrypt.'],
+['mov edx, OFFSET msgDec\ncall WriteString','يطبع: Decrypted:'],
+['mov edx, OFFSET buffer\ncall WriteString\ncall Crlf','يطبع النص الأصلي ويسيب سطر.'],
+['exit','Macro من Irvine32 بينهي البرنامج ويرجّع التحكم للنظام.'],
+['main ENDP','نهاية Procedure اسمها main.'],
+['S','ثالثاً: XorText (العامل)'],
+['XorText PROC','بداية الدالة اللي بتعمل XOR لكل حرف.'],
+['mov ecx, eax','ECX = عدد الحروف. تعليمة loop بتستخدم ECX كعدّاد دايماً، فلازم نجهزه.'],
+['mov esi, OFFSET buffer','ESI = عنوان أول حرف. هيشاور على الحرف الحالي ويمشي.'],
+['L1:','Label: اسم مكان في الكود، loop هترجعله.'],
+['xor BYTE PTR [esi], KEY','[esi] = المحتوى اللي ESI بيشاور عليه. BYTE PTR = اشتغل على 1 byte. xor بيحط النتيجة في أول Operand، فالحرف بيتبدّل بنسخته المشفّرة.'],
+['inc esi','ESI = ESI + 1: ننتقل للحرف اللي بعده.'],
+['loop L1','بتنقّص ECX بواحد، ولو لسه مش صفر ترجع لـ L1. لما يوصل صفر تكمل للسطر اللي بعده.'],
+['ret','بترجع لمكان الـ call (السطر اللي بعده في main).'],
+['XorText ENDP','نهاية الدالة.'],
+['END main','بتقول للـ Assembler: نقطة البداية هي main.']];
+var ct=$('ct');L.forEach(function(r){var tr=ct.insertRow();if(r[0]==='S'){tr.className='sec';var c=tr.insertCell();c.colSpan=2;c.textContent=r[1]}else{var a=tr.insertCell();a.className='c';a.textContent=r[0];var b=tr.insertCell();b.textContent=r[1]}});
+var W=[['ليه الـ buffer 101 مش 100؟','ReadString بتضيف Null بعد آخر حرف، فلازم يبقى فيه مكان زيادة. ولو خلّيت ECX=101 مع buffer 101 يحصل Buffer Overflow.'],
+['ليه ECX في XorText = EAX مش 100؟','لو لفّينا 100 مرة هنعمل XOR كمان على الـ Null (00h⊕5Ah=5Ah) فتضيع علامة النهاية وWriteString تطبع حروف زيادة. لازم نقف عند آخر حرف فعلي.'],
+['ليه BYTE PTR؟','[esi] لوحدها عنوان من غير حجم. الـ Assembler لازم يعرف هل 8 ولا 16 ولا 32 bit، فبنقوله BYTE.'],
+['ليه نفس XorText بتفك؟','لأن (A⊕K)⊕K = A. التشفير مرتين بنفس الـ Key بيرجّع الأصل.'],
+['ليه ret ضرورية؟','call بتحفظ عنوان الرجوع، وret بتقفز له. من غيرها المعالج هيكمل ينفذ اللي بعد XorText في الـ Memory كأنه كود، فيحصل Crash.'],
+['إيه الفرق بين KEY = 5Ah وKEY BYTE 5Ah؟','الأول Equate مش بياخد مكان في الـ Memory. التاني متغير فعلاً في الـ Memory.']];
+var wy=$('why');W.forEach(function(x){var d=document.createElement('details'),s=document.createElement('summary'),a=document.createElement('div');s.textContent=x[0];a.textContent=x[1];d.appendChild(s);d.appendChild(a);wy.appendChild(d)});
+
+// simulator
+var CODE=[['h','main PROC'],['a0','mov edx, OFFSET msgAsk'],['a1','call WriteString'],['a2','mov edx, OFFSET buffer'],['a3','mov ecx, 100'],['a4','call ReadString'],['a5','call XorText      ; Encrypt'],['a6','mov edx, OFFSET msgEnc'],['a7','call WriteString'],['a8','mov edx, OFFSET buffer'],['a9','call WriteString'],['a10','call Crlf'],['a11','mov ecx, eax'],['a12','call XorText      ; Decrypt'],['a13','mov edx, OFFSET msgDec'],['a14','call WriteString'],['a15','mov edx, OFFSET buffer'],['a16','call WriteString'],['a17','call Crlf'],['a18','exit'],['h','XorText PROC'],['b0','mov ecx, eax'],['b1','mov esi, OFFSET buffer'],['b2','L1: xor BYTE PTR [esi], KEY'],['b3','inc esi'],['b4','loop L1'],['b5','ret']];
+var S=[],pos=0,K=0x5A;
+function build(s){var b=[],n,j;for(j=0;j<s.length;j++)b.push(s.charCodeAt(j)&255);n=b.length;S=[];if(!n)return;
+ var st={eax:'—',ecx:'—',edx:'—',esi:null,buf:[],out:''};
+ function P(id,note,f){if(f)f();S.push({id:id,note:note,eax:st.eax,ecx:st.ecx,edx:st.edx,esi:st.esi,buf:st.buf.slice(),out:st.out})}
+ function pb(){var o='';for(var i=0;i<st.buf.length;i++){if(st.buf[i]===0)break;o+=ch(st.buf[i])}return o}
+ function it(j){var v=st.buf[j];P('b2','XOR للحرف رقم '+(j+1)+': 0x'+hex(v)+' XOR 0x5A = 0x'+hex(v^K)+'. النتيجة اتكتبت مكان الحرف في buffer.',function(){st.buf[j]^=K});
+  P('b3','inc esi: ESI بقى بيشاور على الحرف اللي بعده.',function(){st.esi=j+1});
+  P('b4',j<n-1?'loop: ECX نقص واحد وبقى '+(n-j-1)+' (مش صفر) فبيرجع لـ L1.':'loop: ECX وصل 0 فمش هيرجع. بيكمل للسطر اللي بعده.',function(){st.ecx=n-j-1})}
+ function X(){P('b0','ECX = EAX = '+n+'. ده عدد دورات اللوب.',function(){st.ecx=st.eax});P('b1','ESI بقى بيشاور على أول حرف في buffer.',function(){st.esi=0});for(var j=0;j<n;j++)it(j);P('b5','ret: رجعنا لـ main، للسطر اللي بعد call.')}
+ P('a0','EDX = عنوان msgAsk.',function(){st.edx='msgAsk'});
+ P('a1','WriteString بتطبع النص اللي عنوانه في EDX.',function(){st.out+='Enter text: '});
+ P('a2','EDX بقى عنوان buffer (هنقرا فيه).',function(){st.edx='buffer'});
+ P('a3','ECX = 100: أقصى عدد حروف.',function(){st.ecx=100});
+ P('a4','ReadString: افترضنا إنك كتبت "'+s+'". الحروف اتخزنت في buffer مع Null في الآخر، وEAX = '+n+'.',function(){st.buf=b.slice();st.buf.push(0);st.eax=n;st.out+=s+'\n'});
+ P('a5','call XorText: بيقفز للدالة (Encrypt).');X();
+ P('a6','EDX = عنوان msgEnc.',function(){st.edx='msgEnc'});P('a7','يطبع Encrypted:',function(){st.out+='Encrypted: '});
+ P('a8','EDX = عنوان buffer.',function(){st.edx='buffer'});P('a9','WriteString بتطبع الـ buffer (وهو دلوقتي Ciphertext) لحد أول Null.',function(){st.out+=pb()});
+ P('a10','Crlf: سطر جديد.',function(){st.out+='\n'});
+ P('a11','ECX = EAX. سطر زيادة، XorText هتعيده.',function(){st.ecx=st.eax});
+ P('a12','call XorText تاني: نفس الدالة، دلوقتي Decrypt.');X();
+ P('a13','EDX = عنوان msgDec.',function(){st.edx='msgDec'});P('a14','يطبع Decrypted:',function(){st.out+='Decrypted: '});
+ P('a15','EDX = عنوان buffer.',function(){st.edx='buffer'});P('a16','بيطبع النص الأصلي اللي رجع.',function(){st.out+=pb()});
+ P('a17','Crlf: سطر جديد.',function(){st.out+='\n'});P('a18','exit: البرنامج انتهى ✅')}
+function draw(){var s=S[pos];if(!s){$('code').innerHTML='';$('regs').innerHTML='';$('mem').innerHTML='';$('cons').textContent='';$('note').textContent='اكتب حرف على الأقل. (النص الفاضي ده الـ bug المشروح في تاب العيوب).';$('cnt').textContent='';return}
+ $('code').innerHTML=CODE.map(function(c){return c[0]==='h'?'<div class="h">'+c[1]+'</div>':'<div'+(c[0]===s.id?' class="cur"':'')+'>  '+c[1]+'</div>'}).join('');
+ $('regs').innerHTML=[['EAX',s.eax],['ECX',s.ecx],['EDX',s.edx],['ESI',s.esi===null?'—':'buffer+'+s.esi]].map(function(r){return '<div><b>'+r[0]+'</b>'+r[1]+'</div>'}).join('');
+ $('mem').innerHTML=s.buf.length?s.buf.map(function(v,i){return '<div'+(s.esi===i&&/^b[234]/.test(s.id)?' class="p"':'')+'>'+hex(v)+'<small>'+(v===0?'NUL':ch(v))+'</small></div>'}).join(''):'<span style="color:var(--mut)">فاضي لسه</span>';
+ $('cons').textContent=s.out;$('note').textContent=s.note;$('cnt').textContent=(pos+1)+' / '+S.length;$('pv').disabled=pos===0;$('nx').disabled=pos===S.length-1}
+function reset(){build($('sw').value.slice(0,5));pos=0;draw()}
+$('nx').onclick=function(){if(pos<S.length-1)pos++;draw()};$('pv').onclick=function(){if(pos>0)pos--;draw()};$('rs').onclick=reset;$('sw').oninput=reset;reset();
+
+// quiz
+var Q={easy:[
+{q:'أنهي سطر بيحجز المكان اللي هيتخزن فيه النص اللي المستخدم يكتبه؟',o:['KEY = 5Ah','buffer BYTE 101 DUP(0)','msgAsk BYTE ...','mov edx, OFFSET buffer'],a:1,e:'buffer BYTE 101 DUP(0) بيحجز 101 byte. السطر الأخير بس بيحط عنوانه في EDX.'},
+{q:'WriteString بتاخد عنوان النص من أنهي Register؟',o:['EAX','EDX','ESI','ECX'],a:1,e:'EDX. عشان كده قبل كل WriteString بنكتب mov edx, OFFSET ...'},
+{q:'الـ 0 في آخر msgAsk BYTE "Enter text: ",0 معناه إيه؟',o:['طول النص','Null Terminator: علامة نهاية النص','الـ Key','رقم الرسالة'],a:1,e:'WriteString بتطبع لحد ما تلاقي 0 وتقف.'},
+{q:'أنهي Procedure هي اللي بتعمل التشفير فعلاً؟',o:['main','ReadString','XorText','Crlf'],a:2,e:'XorText فيها loop بتعمل xor لكل حرف.'},
+{q:'ليه بننادي XorText مرتين في main؟',o:['مرة للقراءة ومرة للطباعة','مرة Encrypt ومرة Decrypt','عشان نتأكد','بالغلط'],a:1,e:'نفس الدالة: أول مرة تشفّر، تاني مرة ترجّع الأصل لأن (A⊕K)⊕K = A.'},
+{q:'ReadString بترجّع عدد الحروف في أنهي Register؟',o:['EAX','EDX','ESI','EBX'],a:0,e:'EAX. وبعدها XorText بتنقله لـ ECX.'},
+{q:'اكتب قيمة EAX بعد ReadString لو المستخدم كتب abc (رقم بس)',t:1,ans:['3'],e:'EAX = عدد الحروف = 3.'}],
+hard:[
+{q:'ليه mov ecx, 100 قبل ReadString؟',o:['عشان loop','أقصى عدد حروف تقراه','قيمة الـ Key','طول الرسالة'],a:1,e:'ReadString بتقرا لحد ECX حرف على الأكتر.'},
+{q:'ESI بيشاور على إيه جوه XorText؟',o:['آخر حرف','الحرف الحالي في buffer','الـ Key','عنوان الرجوع'],a:1,e:'بيبدأ من أول buffer ويتزوّد بـ inc esi مع كل دورة.'},
+{q:'xor BYTE PTR [esi], KEY النتيجة بتتخزن فين؟',o:['EAX','ECX','في نفس مكان الحرف في buffer','في KEY'],a:2,e:'xor بيحط النتيجة في أول Operand، وده [esi]. اسمها In-place.'},
+{q:'KEY = 5Ah بتاخد مكان في الـ Memory؟',o:['أيوه 1 byte','أيوه 4 bytes','لا، الـ Assembler بيبدلها بالقيمة','بتاخد في الـ Stack'],a:2,e:'Equate مش متغير. بيتبدّل بالقيمة وقت التجميع.'},
+{q:'loop L1 بتعمل إيه بالظبط؟',o:['تنقّص ECX وترجع لـ L1 لو مش صفر','تزوّد ESI','توقف البرنامج','تقرأ حرف'],a:0,e:'ECX عدّاد. يعني اللوب هتتكرر بعدد الحروف.'},
+{q:'ليه ret في آخر XorText؟',o:['عشان تنهي البرنامج','عشان ترجع لـ main بعد call','عشان تطبع','مش ضرورية'],a:1,e:'call بتحفظ عنوان الرجوع وret بتقفز له.'},
+{q:'ليه BYTE PTR [esi]؟',o:['عشان الـ Assembler يعرف الحجم 8 bit','عشان أسرع','عشان inc','لا فايدة'],a:0,e:'[esi] لوحدها بدون حجم. BYTE PTR بتحدد byte واحد.'},
+{q:'المستخدم كتب hi. كام مرة اللوب هتلف في كل استدعاء لـ XorText؟ (رقم)',t:1,ans:['2'],e:'EAX=2 فـ ECX=2، اللوب بتلف مرتين.'}],
+extreme:[
+{q:'لو شلنا سطر inc esi وكتبت ab، بيحصل إيه؟',o:['بيتشفّر عادي','الحرف الأول بيتعمله XOR مرتين فبيرجع زي ما هو، والتاني ما بيتلمسش','Crash','بيتشفّر مرتين'],a:1,e:'ESI هيفضل على أول حرف: XOR مرتين = الأصل، وb ما اتغيّرش. فالنص مش هيتشفّر.'},
+{q:'لو غيّرنا mov ecx, eax في XorText لـ mov ecx, 100 بيحصل إيه؟',o:['مفيش فرق','بيتعمل XOR كمان على الـ Null والأصفار بعد النص فتضيع علامة النهاية','أسرع','Syntax error'],a:1,e:'0 XOR 5Ah = 5Ah فالـ Null بيبقى حرف عادي وWriteString تطبع حروف زيادة.'},
+{q:'المستخدم داس Enter من غير كتابة. بيحصل إيه في loop؟',o:['مفيش حاجة','ECX=0 فبينقص لـ FFFFFFFFh وتلف تقريباً 4 مليار مرة','Error في ReadString','بتتخطى'],a:1,e:'loop بتنقّص الأول وبعدين تفحص. الحل jecxz قبلها.'},
+{q:'لو غيّرنا mov ecx, 100 لـ mov ecx, 101 قبل ReadString (والـ buffer 101)؟',o:['مفيش مشكلة','Buffer Overflow: Null الأخير ممكن يتكتب برا buffer','بتقرا أسرع','الـ Key بيتغير'],a:1,e:'لو كتب 101 حرف، ReadString محتاجة 102 byte (الحروف + Null).'},
+{q:'لو شلنا ret من XorText بيحصل إيه؟',o:['مفيش حاجة','المعالج بيكمل ينفذ اللي بعد الدالة في الـ Memory فيحصل سلوك غلط أو Crash','بيرجع لـ main عادي','بيطبع'],a:1,e:'ret هي اللي بترجع. من غيرها مفيش رجوع لـ main.'},
+{q:'ليه الحرف Z مشكلة في الكود ده؟',o:['لأنه كبير','لأن Z = 5Ah وXOR مع KEY بيدّي 00h فبتقف عنده WriteString','لأنه مش ASCII','لا مشكلة'],a:1,e:'Null في النص المشفّر بيقطع الطباعة. الحل: اطبع بصيغة Hex.'}]};
+var names={easy:'🟢 سهل',hard:'🟠 صعب',extreme:'🔴 خارق'},cur=null,qi=0,sc=0,miss=[],lv=$('lv');
+Object.keys(Q).forEach(function(k){var b=document.createElement('button');b.textContent=names[k]+' ('+Q[k].length+')';b.onclick=function(){cur=k;qi=0;sc=0;miss=[];lv.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');render()};lv.appendChild(b)});
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function render(){var box=$('qbox'),LL=Q[cur];box.innerHTML='';
+ if(qi>=LL.length){var p=Math.round(sc/LL.length*100);box.innerHTML='<div class="card"><h2>النتيجة: '+sc+' / '+LL.length+'</h2><p>'+(p===100?'ممتاز! فاهم الكود صح 🔥':p>=60?'كويس، راجع اللي غلطت فيه':'ارجع لتاب "الكود سطر بسطر" و"تتبّع التنفيذ" وجرّب تاني')+'</p>'+(miss.length?'<ul>'+miss.map(function(m){return '<li>'+m+'</li>'}).join('')+'</ul>':'')+'<button class="btn" id="ag">أعيد المستوى</button></div>';$('ag').onclick=function(){qi=0;sc=0;miss=[];render()};return}
+ var x=LL[qi],c=document.createElement('div');c.className='card';
+ c.innerHTML='<div class="bar"><i style="width:'+(qi/LL.length*100)+'%"></i></div><h3>سؤال '+(qi+1)+' من '+LL.length+'</h3><p>'+x.q+'</p><div id="ans"></div><div id="fb"></div>';box.appendChild(c);
+ var ans=c.querySelector('#ans'),fb=c.querySelector('#fb');
+ function done(ok){fb.innerHTML='<div class="fb '+(ok?'r':'w')+'">'+(ok?'✅ صح! ':'❌ غلط. ')+x.e+'</div><p><button class="btn" id="nq">'+(qi+1<LL.length?'اللي بعده ◀':'النتيجة')+'</button></p>';if(ok)sc++;else miss.push(x.q);$('nq').onclick=function(){qi++;render()}}
+ if(x.t){ans.innerHTML='<input type="text" id="ti" placeholder="اكتب إجابتك"><p><button class="btn" id="ck">تأكد</button></p>';$('ck').onclick=function(){var v=$('ti').value.trim().toLowerCase().replace(/\s/g,'');if(!v)return;$('ti').disabled=true;$('ck').disabled=true;done(x.ans.indexOf(v)>-1)}}
+ else{shuffle(x.o.map(function(_,i){return i})).forEach(function(i){var b=document.createElement('button');b.className='opt';b.textContent=x.o[i];b.dataset.i=i;b.onclick=function(){ans.querySelectorAll('.opt').forEach(function(z){z.disabled=true;if(+z.dataset.i===x.a)z.classList.add('r')});if(i!==x.a)b.classList.add('w');done(i===x.a)};ans.appendChild(b)})}}
+</script>
+</body>
+</html>
